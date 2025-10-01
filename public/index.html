@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Go WebAssembly サンプル</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .card p {
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+        }
+
+        input, button {
+            padding: 10px 15px;
+            margin: 5px 5px 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.3s ease;
+            font-weight: bold;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .output {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 10px;
+            min-height: 50px;
+            border-left: 4px solid #667eea;
+            font-family: 'Courier New', monospace;
+        }
+
+        .output.success {
+            background: #d4edda;
+            border-left-color: #28a745;
+        }
+
+        .output.error {
+            background: #f8d7da;
+            border-left-color: #dc3545;
+        }
+
+        #status {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        #status.loading {
+            color: #ffc107;
+        }
+
+        #status.ready {
+            color: #28a745;
+        }
+
+        #clickTarget {
+            background: #ffc107;
+            padding: 20px;
+            border-radius: 5px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        #clickTarget:hover {
+            background: #ffb300;
+        }
+
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            color: #d63384;
+        }
+
+        .example-code {
+            background: #282c34;
+            color: #abb2bf;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 10px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+        .info-box {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .info-box h3 {
+            color: #0c5460;
+            margin-bottom: 10px;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+            color: #0c5460;
+        }
+
+        .info-box li {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Go WebAssembly サンプルプロジェクト</h1>
+
+        <div id="status" class="loading">WebAssembly読み込み中...</div>
+
+        <div class="grid">
+            <!-- 基本的な関数呼び出し -->
+            <div class="card">
+                <h2>1. 基本的な関数呼び出し</h2>
+                <p>引数なしの単純な関数呼び出し</p>
+                <button onclick="testSayHello()">挨拶する</button>
+                <div id="output1" class="output"></div>
+                <div class="example-code">goSayHello()</div>
+            </div>
+
+            <!-- 引数を受け取る関数 -->
+            <div class="card">
+                <h2>2. 引数付き関数</h2>
+                <p>JavaScriptからGoに値を渡す</p>
+                <input type="text" id="nameInput" placeholder="名前を入力">
+                <button onclick="testGreet()">挨拶</button>
+                <div id="output2" class="output"></div>
+                <div class="example-code">goGreet("太郎")</div>
+            </div>
+
+            <!-- 数値計算 -->
+            <div class="card">
+                <h2>3. 数値計算</h2>
+                <p>数値の加算処理</p>
+                <input type="number" id="num1" placeholder="数値1" value="10">
+                <input type="number" id="num2" placeholder="数値2" value="20">
+                <button onclick="testAdd()">計算</button>
+                <div id="output3" class="output"></div>
+                <div class="example-code">goAdd(10, 20)</div>
+            </div>
+
+            <!-- 配列処理 -->
+            <div class="card">
+                <h2>4. 配列処理</h2>
+                <p>JavaScript配列をGoで処理</p>
+                <button onclick="testSumArray()">配列の合計</button>
+                <div id="output4" class="output"></div>
+                <div class="example-code">goSumArray([1, 2, 3, 4, 5])</div>
+            </div>
+
+            <!-- オブジェクト返却 -->
+            <div class="card">
+                <h2>5. オブジェクト返却</h2>
+                <p>Goからオブジェクトを返す</p>
+                <input type="text" id="personName" placeholder="名前" value="山田太郎">
+                <input type="number" id="personAge" placeholder="年齢" value="25">
+                <button onclick="testCreatePerson()">作成</button>
+                <div id="output5" class="output"></div>
+                <div class="example-code">goCreatePerson("山田太郎", 25)</div>
+            </div>
+
+            <!-- DOM操作 -->
+            <div class="card">
+                <h2>6. DOM操作</h2>
+                <p>GoからDOMを直接操作</p>
+                <input type="text" id="domText" placeholder="テキスト" value="こんにちは！">
+                <button onclick="testUpdateDOM()">更新</button>
+                <div id="domTarget" style="padding: 10px; background: #ffe082; border-radius: 5px; margin-top: 10px;">
+                    ここが更新されます
+                </div>
+                <div id="output6" class="output"></div>
+                <div class="example-code">goUpdateDOM("domTarget", "テキスト")</div>
+            </div>
+
+            <!-- コールバック -->
+            <div class="card">
+                <h2>7. 非同期処理（コールバック）</h2>
+                <p>Goでの非同期処理とコールバック</p>
+                <button onclick="testDelayedGreeting()">2秒待つ</button>
+                <div id="output7" class="output"></div>
+                <div class="example-code">goDelayedGreeting(callback)</div>
+            </div>
+
+            <!-- Promise -->
+            <div class="card">
+                <h2>8. Promise</h2>
+                <p>Promiseを返す非同期処理</p>
+                <button onclick="testAsyncOperation()">実行</button>
+                <div id="output8" class="output"></div>
+                <div class="example-code">await goAsyncOperation()</div>
+            </div>
+
+            <!-- カウンター（状態管理） -->
+            <div class="card">
+                <h2>9. 状態管理（カウンター）</h2>
+                <p>Go側で状態を保持</p>
+                <button onclick="testIncrement()">増加</button>
+                <button onclick="testGetCounter()">取得</button>
+                <button onclick="testResetCounter()">リセット</button>
+                <div id="output9" class="output"></div>
+                <div class="example-code">goIncrementCounter()</div>
+            </div>
+
+            <!-- エラーハンドリング -->
+            <div class="card">
+                <h2>10. エラーハンドリング</h2>
+                <p>エラー処理の実装例</p>
+                <input type="number" id="divNum1" placeholder="割られる数" value="10">
+                <input type="number" id="divNum2" placeholder="割る数" value="2">
+                <button onclick="testDivide()">除算</button>
+                <div id="output10" class="output"></div>
+                <div class="example-code">goDivideNumbers(10, 2)</div>
+            </div>
+
+            <!-- イベントリスナー -->
+            <div class="card">
+                <h2>11. イベントリスナー</h2>
+                <p>Goでイベントを処理</p>
+                <button onclick="setupClickListener()">リスナー設定</button>
+                <div id="clickTarget">クリックしてください</div>
+                <div id="output11" class="output"></div>
+                <div class="example-code">goSetupEventListener("id", "click")</div>
+            </div>
+
+            <!-- JSON処理 -->
+            <div class="card">
+                <h2>12. JSON処理</h2>
+                <p>JSONデータの処理</p>
+                <button onclick="testProcessJSON()">処理</button>
+                <div id="output12" class="output"></div>
+                <div class="example-code">goProcessJSON(jsonString)</div>
+            </div>
+
+            <!-- LocalStorage -->
+            <div class="card">
+                <h2>13. LocalStorage</h2>
+                <p>ブラウザストレージへのアクセス</p>
+                <input type="text" id="storageKey" placeholder="キー" value="myKey">
+                <input type="text" id="storageValue" placeholder="値" value="myValue">
+                <button onclick="testSaveStorage()">保存</button>
+                <button onclick="testLoadStorage()">読込</button>
+                <div id="output13" class="output"></div>
+                <div class="example-code">goSaveToLocalStorage("key", "value")</div>
+            </div>
+        </div>
+
+        <!-- 学習ガイド -->
+        <div class="card" style="grid-column: 1 / -1;">
+            <h2>📚 学習ガイド</h2>
+            <div class="info-box">
+                <h3>このサンプルで学べること：</h3>
+                <ul>
+                    <li><strong>基本的な関数呼び出し</strong>: GoからJavaScriptへの関数公開方法</li>
+                    <li><strong>型変換</strong>: JavaScript ↔ Go間のデータ型変換</li>
+                    <li><strong>DOM操作</strong>: GoからHTMLを直接操作する方法</li>
+                    <li><strong>非同期処理</strong>: ゴルーチンとコールバック、Promise</li>
+                    <li><strong>状態管理</strong>: Go側でグローバル変数を使った状態管理</li>
+                    <li><strong>エラーハンドリング</strong>: 適切なエラー処理の実装</li>
+                    <li><strong>イベント処理</strong>: ブラウザイベントのハンドリング</li>
+                    <li><strong>JSON処理</strong>: JSONデータの扱い方</li>
+                    <li><strong>LocalStorage</strong>: ブラウザAPIへのアクセス</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- wasm_exec.jsを読み込み -->
+    <script src="wasm_exec.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
