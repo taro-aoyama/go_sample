@@ -330,7 +330,7 @@ func updateInvaderGame(this js.Value, args []js.Value) interface{} {
 	// 弾を移動
 	newBullets := make([]Bullet, 0)
 	for _, bullet := range invaderGame.bullets {
-		bullet.y += bullet.direction * 5
+		bullet.y -= bullet.direction * 5 // 上方向が減少
 
 		// 画面外チェック
 		if bullet.y < 0 || bullet.y > 400 {
